@@ -40,13 +40,7 @@ programs.battlenet-umu = {
 	];
 	addons = {
 		enable = true;
-		# Keep tokens out of the Nix store: point at a JSON file such as
-		# {"cfcore": "KEY"}, e.g. decrypted by agenix or sops-nix.
-		tokenFile = osConfig.age.secrets.instawow-tokens.path;
-        # or tokens as plaintext instead
-		# tokens = {
-		# 	wagoAddons = "SECRET";
-		# };
+		tokenFile = "/path/to/config.access_tokens.json"; 
 		versions = [
 			{
 				name = "era";
@@ -66,8 +60,9 @@ programs.battlenet-umu = {
 - Each element in the list of versions under addons creates a instawow profile
 - Enabling the addon module creates `sync-addons` and a service to run it on rebuild that will sync the addons installed with instawow to your declared addons
     - `sync-addons <versions.*.name>` can be used to manually do this for a profile in order to see the output
-- `addons.tokens` is where you can enter your tokens for any addon repos you would like to use (see instawow readme for more on that)
-    - *Important Note* the way this is implemented means the plain text of the tokens object will be copied into the nix store which is readable by any user
+- `tokenFile` is a string path to the file described [here](https://github.com/layday/instawow#partial-configuration)
+    - The keys for the json object are `cfcore`, `github`, and `wago_addons`
+    - To keep your tokens safe, be sure to reference them in a way that will not add them to the nix store. The most common options for this are agenix or sops-nix.
 
 The rest of the options are documented [here](options.md)
 
