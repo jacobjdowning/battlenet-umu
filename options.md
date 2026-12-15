@@ -108,6 +108,30 @@ JSON value
 
 
 
+## programs\.battlenet-umu\.addons\.tokenFile
+
+
+
+Path to a JSON file with API tokens
+
+
+
+*Type:*
+null or string
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+*Declared by:*
+ - [/addons/module\.nix](file:///addons/module.nix)
+
+
+
 ## programs\.battlenet-umu\.addons\.tokens
 
 

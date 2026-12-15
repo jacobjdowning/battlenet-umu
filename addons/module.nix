@@ -42,16 +42,24 @@ let
 	cfg = battlenet.addons;
 	json = pkgs.formats.json {};
 
-	# An attr to be set to xdg.configFile for main config
-	mainConfigAttr = {
-		"instawow/config.json".source = 
-			json.generate "instawow-config.json" ({
-			access_tokens = {
-				inherit (cfg.tokens) cfcore github;
-				wago_addons = cfg.tokens.wagoAddons;
-			};
-		} // cfg.extraConfig);
-	};
+  useTokenFile = cfg.tokenFile != null;
+
+  # An attr to be set to xdg.configFile for main config
+  mainConfigJson = json.generate "instawow-config.json" (
+    lib.optionalAttrs useTokenFile { auto_update_check = true; }
+    // lib.optionalAttrs (!useTokenFile) {
+      access_tokens = {
+        inherit (cfg.tokens) cfcore github;
+        wago_addons = cfg.tokens.wagoAddons;
+      };
+    }
+    // cfg.extraConfig
+  );
+
+  # Only used when no secret file is set
+  mainConfigAttr = {
+    "instawow/config.json".source = mainConfigJson;
+  };
 
 	profileToConfig = profile: {
 		profile = profile.name;
@@ -85,7 +93,8 @@ let
 	};	
 	
 	hasMainConfig =
-	cfg.tokens.cfcore != null
+  useTokenFile
+	  || cfg.tokens.cfcore != null
 		|| cfg.tokens.github != null
 		|| cfg.tokens.wagoAddons != null
 		|| cfg.extraConfig != { };
@@ -98,6 +107,11 @@ in
 			type = lib.types.package;
 			default = pkgs.instawow;
 		};
+    tokenFile = lib.mkOption {
+      description = "Path to a JSON file with API tokens";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+    };
 		tokens = lib.mkOption {
 			description = "API tokens for addon providers";
 			type = lib.types.submodule {
@@ -129,8 +143,13 @@ in
 
 	config = lib.mkIf cfg.enable {
 		home.packages = [ syncPackage  cfg.package ];
-		xdg.configFile = profileConfigsAttr // lib.optionalAttrs hasMainConfig mainConfigAttr ;
-		
+    xdg.configFile = profileConfigsAttr
+      // lib.optionalAttrs hasMainConfig mainConfigAttr
+      // lib.optionalAttrs useTokenFile {
+        "instawow/config.access_tokens.json".source =
+          config.lib.file.mkOutOfStoreSymlink cfg.tokenFile;
+      };	
+
 		systemd.user.services.wow-addon-sync = {
 			Unit = {
 				Description = "Sync WoW addons to the declared options on every boot";
